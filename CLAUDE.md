@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Read First
 
 - `AGENTS.md` — starter layout and route-ownership conventions.
-- `.agents/skills/remix/SKILL.md` — the Remix 3 mental model and how to find documentation. It is the file `remix new` generates for 3.2.0, kept verbatim so a later version can be diffed in; this project's own layout rules live in `AGENTS.md` and here, not in the skill.
+- `.agents/skills/remix/SKILL.md` — the Remix 3 mental model and how to find documentation. It is the file `remix new` generates for 3.5.0, kept verbatim so a later version can be diffed in; this project's own layout rules live in `AGENTS.md` and here, not in the skill.
 - `node_modules/remix/INDEX.md` — the installed documentation index. Search it by task or export (`grep -i session node_modules/remix/INDEX.md`), read the matching guide under `node_modules/remix/guides/`, then the package README for exact APIs. The README directory is not always the subpath name (`remix/router` → `src/fetch-router/README.md`); the index maps them.
 
 ## Commands
@@ -135,11 +135,11 @@ Create a category directory when it gets its first member; do not pre-create emp
 
 **Hydrated components need every *runtime* dependency inside `public/`.** `app/assets.ts` allows `app/**/public/**`; a value import that crosses out of it fails the browser build with `IMPORT_NOT_ALLOWED` / HTTP 500. Type-only imports are erased (`verbatimModuleSyntax`) and are exempt — a `clientEntry` importing a type from outside `public/` compiles to 200 and the specifier is absent from the output. This is why `.types.ts` is a `.ts` and not a `.tsx`: the extension is the reminder that nothing runtime may enter it.
 
-**Override styles by spreading recipes into one `css(...)` call, never by stacking descriptors.** Each `css(...)` emits its own `@layer rmx.<hash>`, and those sublayers are ordered by *first render*, not by position in a `mix` array — rendering a descriptor earlier elsewhere on the page flips the precedence of a later `mix={[base, override]}`. So `PrimitiveButton` takes a `styleOverrides` recipe and merges reset + caller + disabled into a single `css(...)` (the disabled treatment last, so no caller recipe — `BaseButton`'s own `cursor: pointer`, say — can switch it off); output is content-hashed and deduplicated, and JS spread order decides the winner. `mix` stays for behavior (`on('click', …)`) and for styling that touches no property the reset already set.
+**Override styles by spreading recipes into one `css(...)` call, never by stacking descriptors.** Every `css(...)` emits its own rule into one shared `rmx` layer (measured on 3.5.0; 3.2.0 still gave each its own sublayer), so between two descriptors on one element specificity decides, then *first render* — never the position in a `mix` array — rendering a descriptor earlier elsewhere on the page flips the precedence of a later `mix={[base, override]}`. So `PrimitiveButton` takes a `styleOverrides` recipe and merges reset + caller + disabled into a single `css(...)` (the disabled treatment last, so no caller recipe — `BaseButton`'s own `cursor: pointer`, say — can switch it off); output is content-hashed and deduplicated, and JS spread order decides the winner. `mix` stays for behavior (`on('click', …)`) and for styling that touches no property the reset already set.
 
 The spread is shallow, and that reaches the at-rule keys too: a modifier carrying `[MEDIA_QUERY.SM]` replaces the base's entire `[MEDIA_QUERY.SM]` object rather than merging into it, so it has to repeat every declaration of that block it still wants (`layout-page-wrapper.styles.ts` is the worked case).
 
-For deliberate app-wide overrides use cascade layers instead — the documented mechanism (https://guides.remix.run/rendering-ui/). Every `css(...)` rule lands in the `rmx` layer (`REMIX_UI_STYLE_LAYER`), and `public/static/css/app.css` declares the order around it. See **Global CSS** below. What layers do *not* give is ordering *within* `rmx`: `@layer` names passed to `css(...)` nest inside the per-descriptor layer and are inert for cross-descriptor precedence, so generalview's `componentPage → … → componentUiPrimitive` hierarchy has no direct equivalent. Merge recipes for that.
+For deliberate app-wide overrides use cascade layers instead — the documented mechanism (https://guides.remix.run/rendering-ui/). Every `css(...)` rule lands in the `rmx` layer (`REMIX_UI_STYLE_LAYER`), and `public/static/css/app.css` declares the order around it. See **Global CSS** below. Do not order *within* `rmx` with them: an `@layer` passed to `css(...)` becomes a sublayer of the shared `rmx` and loses to every plain `css(...)` rule, so generalview's `componentPage → … → componentUiPrimitive` hierarchy has no direct equivalent. Merge recipes for that.
 
 **Style recipes live in `<name>.styles.ts` and are imported as a namespace.** Every `.styles.ts` in the app exports plain recipes, never `css(...)` descriptors — including the ones under `app/actions/`. A descriptor cannot be spread, so exporting one takes the override mechanism away from the call site and pushes it to an inline `style` attribute. Every component reads them the same way, so a call site says where a value came from without checking the import list:
 
@@ -299,7 +299,7 @@ Route patterns are exact, so `/articles/` would be a 404. `trailingSlash()` (rou
 
 ## Architecture
 
-Remix 3 (`remix@3.2.0`), server-first, built on Web `Request`/`Response`. Everything runtime imports from a `remix/<subpath>`. The top-level `remix` module exists only as the augmentation target for `RouterTypes`.
+Remix 3 (`remix@3.5.0`), server-first, built on Web `Request`/`Response`. Everything runtime imports from a `remix/<subpath>`. The top-level `remix` module exists only as the augmentation target for `RouterTypes`.
 
 Request flow: `server.ts` (`node:http` + `createRequestListener(router.fetch)`, whose default `onError` logs and answers 500) → `router.fetch(request)` → middleware stack in `app/router.ts` (`securityHeaders()`, `cop()`, `trailingSlash()`, `staticFiles('./public')`, `renderWithCsp({ assets })`, `errorPage()` — see **Security** and **Error pages and trailing slashes**) → the controller mapped for the matched route → a `Response`.
 

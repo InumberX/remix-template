@@ -50,6 +50,6 @@ describe('media and container queries', () => {
     assert.match(html, /@media screen and \(width >= 768px\), print \{/)
     assert.match(html, /@media screen and \(width < 576px\) \{/)
     assert.match(html, /@container \(width >= 576px\) \{/)
-    assert.match(html, /@layer rmx\./)
+    assert.match(html, /@layer rmx \{/)
   })
 })
