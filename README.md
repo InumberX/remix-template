@@ -276,7 +276,7 @@ GitHub Actions は `.github/workflows/` にあります。after_works / sugidama
 | --- | --- | --- |
 | `push.yml` | 全ブランチへの push | `setup` →（`lint` / `test`）→ `routes` |
 | `automation-release-pr.yml` | `develop` への push | `develop` → `main` のリリース PR を作成し、未リリースの PR と関係者の一覧で本文を更新 |
-| `automation-release-note.yml` | `main` への push | `v{YYYY.MM.DD}-{連番}` のタグを切り、リリース PR の本文をリリースノートにする |
+| `automation-release-note.yml` | `main` への push | `v{YYYY.MM.DD}-{連番}` のタグを切り、リリース PR の本文に各 PR のタイトルを足してリリースノートにする |
 
 `lint` ジョブは `format` → `stylelint` → `lint` → `typecheck` の順に走ります。
 
